@@ -15,6 +15,7 @@ import matplotlib.gridspec as gridspec
 from scipy.signal import butter, filtfilt, find_peaks
 
 # ── Filtering ────────────────────────────────────────────────────────────────
+# Butterworth bandpass filters smooth out a curve, removing high-frequency noise and low-frequency drift.
 
 def butter_bandpass(lowcut, highcut, fs, order=4):
     nyq = 0.5 * fs
@@ -29,6 +30,7 @@ def filter_lead(sig, fs):
     return filt
 
 # ── R-peak detection ─────────────────────────────────────────────────────────
+# R-peaks are the prominent upward deflections in the ECG corresponding to ventricular depolarization.
 
 def detect_rpeaks(sig, fs):
     """Detect R-peaks on a filtered (but not z-scored) lead."""
@@ -47,6 +49,7 @@ def detect_rpeaks(sig, fs):
     return peaks
 
 # ── HRV metrics ───────────────────────────────────────────────────────────────
+# HRV (heart rate variability) metrics quantify the variation in time intervals between heartbeats.
 
 def compute_hrv(rr_s):
     if len(rr_s) < 2:
@@ -70,6 +73,10 @@ LEAD_LAYOUT = [
     ["II",  "AVL", "V2", "V5"],
     ["III", "AVF", "V3", "V6"],
 ]
+
+# plot_12lead() takes the filtered leads, time array, detected peaks, sampling frequency, and output path to create a 12-lead ECG chart. 
+# Each subplot corresponds to a lead, with R-peaks marked in red. 
+# The grid is styled to resemble traditional hospital ECG charts.
 
 def plot_12lead(filtered_leads, time, peaks_on_lead, fs, outpath):
     """
@@ -123,6 +130,7 @@ def plot_12lead(filtered_leads, time, peaks_on_lead, fs, outpath):
 
 # ── HRV / rhythm plots ────────────────────────────────────────────────────────
 
+# plot_hrv() creates three subplots: a tachogram of RR intervals, an instantaneous heart rate plot, and a histogram of RR intervals.
 def plot_hrv(rr_s, peak_times, outpath):
     fig, axes = plt.subplots(1, 3, figsize=(16, 4), facecolor="white")
 
@@ -161,6 +169,10 @@ def plot_hrv(rr_s, peak_times, outpath):
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+# The main() function orchestrates the entire ECG processing pipeline. 
+# It parses command-line arguments, loads the data, filter, detects R-peaks, computes HRV, saves results to CSV files, and generates the 12-lead chart and HRV plots.
+
+# This script can be run from the command line, specifying the input CSV file, output directory, sampling frequency, and which lead to use for R-peak detection.
 def main():
     parser = argparse.ArgumentParser(description="ECG processor")
     parser.add_argument("--input",  required=True, help="Input CSV path")
@@ -223,5 +235,61 @@ def main():
              os.path.join(args.outdir, "ecg_hrv_plots.png"))
     print("\nDone.")
 
+def process_ecg(inputPath, outputDir, fs=500, rpeak_lead="II"):
+    os.makedirs(outputDir, exist_ok=True)
+    fs = float(fs)
+
+    # ── Load ──────────────────────────────────────────────────────────────────
+    df = pd.read_csv(inputPath)
+    leads_present = [c for c in ["I","II","III","AVR","AVL","AVF",
+                                  "V1","V2","V3","V4","V5","V6"]
+                     if c in df.columns]
+    if not leads_present:
+        raise ValueError(f"No standard lead columns found. Columns: {df.columns.tolist()}")
+
+    n_samples = len(df)
+    time      = np.arange(n_samples) / fs        # seconds
+
+    print(f"Loaded {n_samples} samples, {len(leads_present)} leads @ {fs} Hz")
+    print(f"Duration: {time[-1]:.2f} s")
+
+    # ── Filter all leads ──────────────────────────────────────────────────────
+    filtered = {lead: filter_lead(df[lead].values.astype(float), fs)
+                for lead in leads_present}
+
+    # ── R-peak detection on chosen lead ───────────────────────────────────────
+    rpeak_lead = rpeak_lead if rpeak_lead in leads_present else leads_present[0]
+    peaks      = detect_rpeaks(filtered[rpeak_lead], fs)
+
+    # apply peaks to every lead for marker display
+    peaks_all = {lead: peaks for lead in leads_present}
+
+    peak_times = time[peaks] if len(peaks) else np.array([])
+    rr         = np.diff(peak_times) if len(peak_times) >= 2 else np.array([])
+    hrv        = compute_hrv(rr)
+
+    print(f"\nR-peaks detected ({rpeak_lead}): {len(peaks)}")
+    print("HRV summary:")
+    for k, v in hrv.items():
+        print(f"  {k}: {v:.3f}" if isinstance(v, float) else f"  {k}: {v}")
+
+    # ── Save CSVs ─────────────────────────────────────────────────────────────
+    pd.DataFrame({"peak_index": peaks, "peak_time_s": peak_times}).to_csv(
+        os.path.join(outputDir, "ecg_rpeaks.csv"), index=False)
+    pd.DataFrame([hrv]).to_csv(
+        os.path.join(outputDir, "ecg_hrv_summary.csv"), index=False)
+    print(f"\nCSVs saved to {outputDir}/")
+
+    # ── Plots ─────────────────────────────────────────────────────────────────
+    print("\nGenerating plots…")
+    plot_12lead(filtered, time, peaks_all, fs,
+                os.path.join(outputDir, "ecg_12lead_chart.png"))
+    plot_hrv(rr, peak_times,
+             os.path.join(outputDir, "ecg_hrv_plots.png"))
+    print("\nDone.")
+
 if __name__ == "__main__":
     main()
+
+
+    

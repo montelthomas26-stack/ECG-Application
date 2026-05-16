@@ -1,0 +1,16 @@
+# Web framework
+fastapi
+uvicorn[standard]
+
+# File upload support
+python-multipart
+
+# ECG processing
+numpy
+pandas
+matplotlib
+scipy
+
+# Auth (for future use)
+python-jose[cryptography]
+passlib[bcrypt]
