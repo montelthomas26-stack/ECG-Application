@@ -32,9 +32,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router, prefix="/auth", tags=["Authentication"])
-app.include_router(ecg_router, prefix="/ecg", tags=["ECG Processing"])
-app.include_router(users_router, prefix="/users", tags=["Users"])
+app.include_router(auth_router)
+app.include_router(ecg_router)
+app.include_router(users_router)
 
 @app.get("/")
 def read_root():

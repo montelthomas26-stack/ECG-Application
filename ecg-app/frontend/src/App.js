@@ -1,25 +1,12 @@
 import './App.css';
-import {useState} from 'react';
-import Papa from 'papaparse';
+import { useState } from 'react';
+import FileUpload from './components/FileUpload';
+import ECGChart from './components/ECGChart';
 
 function App() {
 
-  const [csvData, setCsvData] = useState([]);
+  const [results, setResults] = useState(null);
 
-  // Handle CSV Upload
-  const handleFileUpload = (event) => {
-    const file = event.target.files[0];
-
-    if (!file) return;
-    //File upload handling
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        setCsvData(results.data);
-      },
-    });
-  };
   return (
     <div className="app">
       {/* Sidebar */}
@@ -49,43 +36,19 @@ function App() {
         <main className="content">
           <div className="card">
             <h2>Welcome</h2>
-            <p>
-              Create Below
-            </p>
+            <p>Create Below</p>
           </div>
-          <div className= "card"> {/* Creation of CSV Button */}
-            <h2> Upload CSV</h2> 
-            
-            <input
-            type="file"
-            accept=".csv"
-            onChange={handleFileUpload}
-            />
-            {/* Scrollable CSV Table*/}
-            {csvData.length > 0 && (
-              <div className="table-container">
-                <table>
-                  <thead>
-                    <tr>
-                      {Object.keys(csvData[0]).map((key) => (
-                        <th key={key}></th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {csvData.map((row, index) => (
-                      <tr key={index}>
-                        {Object.values(row).map((value, i) =>(
-                          <td key={i}>{value}</td>
-                        ))}
-                    </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
 
-            )}
+          <div className="card">
+            <h2>Upload ECG</h2>
+            <FileUpload onResults={setResults} />
           </div>
+
+          {results && (
+            <div className="card">
+              <ECGChart chartData={results.chart_data} />
+            </div>
+          )}
 
           <div className="card">
             <h2>Quick Stats</h2>

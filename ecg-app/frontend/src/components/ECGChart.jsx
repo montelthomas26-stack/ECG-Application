@@ -1,13 +1,25 @@
 // Plotly chart component
-import plotly from 'plotly.js-dist-min';
+import React from 'react';
+import Plot from 'react-plotly.js';
 
-
-export default function ECGChart({ data }) {
+export default function ECGChart({ chartData }) {
+    if (!chartData) return null;
+    const traces = Object.entries(chartData.leads).map(([lead, signal]) => ({
+        x: chartData.time,
+        y: signal,
+        type: "scatter",
+        mode: "lines",
+        name: lead,
+    }));
     return (
-        <div>
-            <h2>ECG Chart</h2>
-            {/* Placeholder for ECG chart */}
-            <p>ECG data will be visualized here.</p>
-        </div>
+        <Plot
+            data={traces}
+            layout={{
+                title: "12-Lead ECG",
+                xaxis: { title: "Time (s)" },
+                yaxis: { title: "mV" },
+            }}
+            style={{ width: "100%", height: "600px" }}
+        />    
     );
 }

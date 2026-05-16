@@ -75,7 +75,7 @@ def plot_12lead(filtered_leads, time, peaks_all):
     return{
         "time": time.tolist(),
         "leads": {lead: sig.tolist() for lead, sig in filtered_leads.items()},
-        "peaks": {lead: idx.tolist() for lead, idx in peaks_all().items()}
+        "peaks": {lead: idx.tolist() for lead, idx in peaks_all.items()}
     }
 
 # ── HRV / rhythm plots ────────────────────────────────────────────────────────
@@ -133,7 +133,7 @@ def process_ecg(inputPath, fs=500, rpeak_lead="II"):
 
     # ── Plots ─────────────────────────────────────────────────────────────────
     print("\nSaving data points...")
-    chart_data = plot_12lead(filtered, time, lambda: peaks_all)
+    chart_data = plot_12lead(filtered, time, peaks_all)
     hrv_data   = plot_hrv(rr, peak_times)
     print("\nDone.")
 
